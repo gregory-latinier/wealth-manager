@@ -38,8 +38,8 @@ Data providers, all keyless by default (see [`docs/providers.md`](docs/providers
 | Native prices (BTC, ETH, BNB, SOL) | CoinGecko |
 | Token scan on Ethereum | Blockscout |
 | Token scan on Base, BNB Chain and Arbitrum | A built-in list of popular tokens, read over RPC, priced by DefiLlama. Keyless. Other tokens: add by contract address. |
-| Exchange balances | Kraken private API with a read-only key (spot, including staked). OKX is the next adapter. |
-| Exchange prices | Kraken public `AssetPairs` and `Ticker` |
+| Exchange balances | Kraken private API with a read-only key (spot, including staked). OKX private API with a read-only key (trading, funding and Simple Earn savings accounts). |
+| Exchange prices | Kraken public `AssetPairs` and `Ticker`. OKX public index tickers quoted in USD. |
 | Smardex leveraged positions | Read on-chain over the Ethereum RPC. Positions are found from the address's history on Blockscout, then valued by the protocol contract and priced in wstETH by DefiLlama. Keyless. |
 | Staked tokens | The amount is entered by hand (the platform has no readable API), the symbol is read from the token contract on Ethereum, and the price comes from DefiLlama. Keyless. |
 | USD/EUR rate | Frankfurter |
@@ -87,7 +87,7 @@ The server refuses to start without a password (`APP_PASSWORD` or a valid hash) 
 ### Track an exchange
 
 1. Set `EXCHANGE_KEY_SECRET` in `.env` and restart the server. Run `pnpm db:migrate` once (creates the `ExchangeAccount` table).
-2. On the exchange, create an API key that can only **read**. On Kraken: Security > API, tick only **Query funds**, leave trading, deposit and withdrawal off.
+2. On the exchange, create an API key that can only **read**. On Kraken: Security > API, tick only **Query funds**, leave trading, deposit and withdrawal off. On OKX: Profile > API, create a key with the **Read** permission only, and keep the passphrase you choose, since the app asks for it.
 3. Open **Exchanges** in the app and choose **Connect exchange**. The key is checked with the exchange before it is saved, then stored encrypted (AES-256-GCM). It is never shown again and never sent back to the browser.
 
 Every spot balance on the account is tracked, including staked and earn balances (counted as the base asset, so `ETH2.S` is valued as ETH). Fiat is counted as cash. An asset with no USD price on the exchange is carried forward from its last value and marked stale, never valued at 0. If the exchange cannot be reached the whole account is carried forward the same way.
