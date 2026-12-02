@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { ProviderError } from '../crypto/providers/types'
-import { createOkx, sign } from './okx'
+import { createOkx, okxBaseUrlFromEnv, sign } from './okx'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -51,7 +51,36 @@ describe('sign', () => {
   })
 })
 
+describe('okxBaseUrlFromEnv', () => {
+  it('is undefined (the default host) when unset or blank', () => {
+    expect(okxBaseUrlFromEnv({})).toBeUndefined()
+    expect(okxBaseUrlFromEnv({ OKX_BASE_URL: '  ' })).toBeUndefined()
+  })
+
+  it('keeps only the origin, so a trailing slash or path cannot break the signed path', () => {
+    expect(okxBaseUrlFromEnv({ OKX_BASE_URL: ' https://eea.okx.com/ ' })).toBe('https://eea.okx.com')
+    expect(okxBaseUrlFromEnv({ OKX_BASE_URL: 'https://eea.okx.com/api/v5' })).toBe('https://eea.okx.com')
+  })
+
+  it('refuses a value that is not an https URL', () => {
+    expect(() => okxBaseUrlFromEnv({ OKX_BASE_URL: 'eea.okx.com' })).toThrow('not a URL')
+    expect(() => okxBaseUrlFromEnv({ OKX_BASE_URL: 'http://eea.okx.com' })).toThrow('https')
+  })
+})
+
 describe('createOkx', () => {
+  it('sends the call to the configured host, which is where an EEA key is valid', async () => {
+    const f = okx()
+    await createOkx({ fetch: f.fetch, baseUrl: 'https://eea.okx.com' }).verify(CREDS)
+    expect(f.calls[0].url).toBe('https://eea.okx.com/api/v5/account/balance')
+  })
+
+  it('names the host it called in a refusal, so a wrong host is visible', async () => {
+    const f = okx({ trading: { code: '50119', msg: "API key doesn't exist", data: [] } })
+    const err = await createOkx({ fetch: f.fetch, baseUrl: 'https://eea.okx.com' }).verify(CREDS).catch((e: unknown) => e)
+    expect((err as Error).message).toBe("okx: 50119: API key doesn't exist (eea.okx.com)")
+  })
+
   it('signs a private call with the key, passphrase, ISO timestamp and a matching signature', async () => {
     const f = okx()
     await createOkx({ fetch: f.fetch, now: () => NOW }).verify(CREDS)
@@ -128,7 +157,7 @@ describe('createOkx', () => {
     const err = await createOkx({ fetch: rejecting }).verify(CREDS).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ProviderError)
     expect((err as ProviderError).kind).toBe('rpc')
-    expect((err as Error).message).toBe('okx: 50111: Invalid OK-ACCESS-KEY')
+    expect((err as Error).message).toBe('okx: 50111: Invalid OK-ACCESS-KEY (www.okx.com)')
     expect((err as Error).message).not.toContain(CREDS.apiSecret)
     expect((err as Error).message).not.toContain(CREDS.passphrase)
   })
@@ -137,7 +166,7 @@ describe('createOkx', () => {
     const f = okx({ trading: { code: '50105', msg: 'Passphrase incorrect', data: [] } })
     const err = await createOkx({ fetch: f.fetch }).verify(CREDS).catch((e: unknown) => e)
     expect((err as ProviderError).kind).toBe('rpc')
-    expect((err as Error).message).toBe('okx: 50105: Passphrase incorrect')
+    expect((err as Error).message).toBe('okx: 50105: Passphrase incorrect (www.okx.com)')
   })
 
   it('reports a service-side OKX error as "could not reach", not as a bad key', async () => {
