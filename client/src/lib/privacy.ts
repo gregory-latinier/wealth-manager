@@ -48,5 +48,9 @@ export function useMoney() {
     hidden: masked,
     money: (value: string, currency: Currency) => (masked ? MASK : formatMoney(value, currency)),
     compact: (value: number, currency: Currency) => (masked ? MASK : compactMoney(value, currency)),
+    /** A percentage of the portfolio or of a cost. It gives the size of a position away, so it hides with the amounts. */
+    pct: (value: number, digits = 1) => (masked ? MASK : `${value.toFixed(digits)}%`),
+    /** A token quantity ("0.5 BTC"). It is the amount, in a unit that is easy to price, so it hides with the amounts. */
+    quantity: (formatted: string) => (masked ? MASK : formatted),
   }
 }

@@ -80,9 +80,16 @@ export default function NetWorthChart({
   }
   const selected = data.find((d) => d.date === selectedDate)
   const last = data[data.length - 1]
+  const partialDays = data.filter((d) => d.partial).map((d) => d.date)
 
   return (
-    <Box role="img" aria-label={`Net worth in ${currency} from ${data[0].date} to ${last.date}. The same values are in the table below.`} sx={{ height: 300 }}>
+    <Box
+      role="img"
+      aria-label={`Net worth in ${currency} from ${data[0].date} to ${last.date}. Choosing a day shows that day's holdings below.${
+        partialDays.length > 0 ? ` Partial snapshots, where some values were carried forward: ${partialDays.join(', ')}.` : ''
+      }`}
+      sx={{ height: 300 }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
@@ -135,8 +142,14 @@ export default function NetWorthChart({
             dot={(props: { cx?: number; cy?: number; index?: number }) => {
               const isLast = props.index === data.length - 1
               const isSelected = selected !== undefined && props.index === data.indexOf(selected)
-              if (props.cx === undefined || props.cy === undefined || (!isLast && !isSelected)) return <g key={props.index} />
-              return <circle key={props.index} cx={props.cx} cy={props.cy} r={isLast ? 4 : 5} fill={color} stroke={surface} strokeWidth={2} />
+              const isPartial = props.index !== undefined && data[props.index]?.partial === true
+              if (props.cx === undefined || props.cy === undefined || (!isLast && !isSelected && !isPartial)) return <g key={props.index} />
+              // A partial day (some holdings carried forward) is a hollow amber ring, so a dip that is only a failed read is not taken for a loss.
+              // It is drawn first, so the end and selected markers stay on top when they land on the same day.
+              if (isPartial && !isLast && !isSelected) {
+                return <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill={surface} stroke={theme.palette.warning.main} strokeWidth={2} />
+              }
+              return <circle key={props.index} cx={props.cx} cy={props.cy} r={isLast ? 4 : 5} fill={color} stroke={isPartial ? theme.palette.warning.main : surface} strokeWidth={2} />
             }}
             activeDot={false}
           />

@@ -46,7 +46,7 @@ function slices(lines: BreakdownLine[], currency: Currency, grouping: Grouping):
  * The legend carries every value as text and is made of real buttons, so the donut itself stays decorative.
  */
 export default function Allocation({ lines, currency, grouping, onGroupingChange }: { lines: BreakdownLine[]; currency: Currency; grouping: Grouping; onGroupingChange: (next: Grouping) => void }) {
-  const { money, compact } = useMoney()
+  const { money, compact, pct } = useMoney()
   const reduced = usePrefersReducedMotion()
   const [hovered, setHovered] = useState<string | null>(null)
   const [pinned, setPinned] = useState<string | null>(null)
@@ -126,7 +126,7 @@ export default function Allocation({ lines, currency, grouping, onGroupingChange
                 </Typography>
                 {active && (
                   <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {active.share.toFixed(1)}%
+                    {pct(active.share)}
                   </Typography>
                 )}
               </Box>
@@ -156,6 +156,8 @@ export default function Allocation({ lines, currency, grouping, onGroupingChange
                     opacity: dimmed ? 0.5 : 1,
                     bgcolor: active?.key === s.key ? 'action.hover' : 'transparent',
                     transition: 'opacity 120ms, background-color 120ms',
+                    // A finger needs 44px. A mouse keeps the compact row.
+                    '@media (pointer: coarse)': { minHeight: 44 },
                   }}
                 >
                   <Box aria-hidden sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: colorOf(s, i), flexShrink: 0 }} />
@@ -166,7 +168,7 @@ export default function Allocation({ lines, currency, grouping, onGroupingChange
                     {money(String(s.value), currency)}
                   </Typography>
                   <Typography variant="body2" sx={{ minWidth: 48, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                    {s.share.toFixed(1)}%
+                    {pct(s.share)}
                   </Typography>
                 </ButtonBase>
               )

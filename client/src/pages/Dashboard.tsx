@@ -1,5 +1,4 @@
 import { Alert, Box, Button, IconButton, Paper, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
-import Grid from '@mui/material/Grid'
 import ArrowDownIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpIcon from '@mui/icons-material/ArrowUpward'
 import RemoveIcon from '@mui/icons-material/Remove'
@@ -18,7 +17,7 @@ import NetWorthChart from '../components/NetWorthChart'
 import { ApiError } from '../lib/api'
 import { fetchDashboard, type Change, type Currency, type DashboardData, type Grouping } from '../lib/dashboard'
 import { srOnly, useCountUp } from '../lib/motion'
-import { useAmountsHidden, useMoney } from '../lib/privacy'
+import { MASK, useAmountsHidden, useMoney } from '../lib/privacy'
 
 /**
  * Signed change as a pill. Direction is carried by the arrow and the sign, color only reinforces it.
@@ -32,50 +31,59 @@ function ChangePill({ label, change, currency }: { label: string; change: Change
   const Icon = sign > 0 ? ArrowUpIcon : sign < 0 ? ArrowDownIcon : RemoveIcon
   const tone = sign > 0 ? 'success' : sign < 0 ? 'error' : 'text'
 
+  // Sits inside the hero, right under the total: the change is what the owner opens the app to read.
   return (
-    <Paper variant="outlined" sx={{ p: 2.5, height: '100%' }}>
-      <Typography variant="overline" color="text.secondary" component="div">
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 600 }}>
         {label}
       </Typography>
       {figure && change ? (
         <>
           <Typography
             component="p"
-            sx={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: tone === 'text' ? 'text.primary' : `${tone}.main` }}
+            sx={{
+              fontSize: { xs: 20, sm: 24 },
+              lineHeight: 1.25,
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              fontVariantNumeric: 'tabular-nums',
+              color: tone === 'text' ? 'text.primary' : `${tone}.main`,
+            }}
           >
             {sign > 0 && !hidden ? '+' : ''}
             {money(figure.abs, currency)}
           </Typography>
-          <Box
-            sx={(t) => ({
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.5,
-              mt: 0.75,
-              px: 1.25,
-              py: 0.5,
-              borderRadius: 999,
-              fontVariantNumeric: 'tabular-nums',
-              fontWeight: 650,
-              fontSize: 14,
-              ...(tone === 'text'
-                ? { bgcolor: 'action.hover', color: 'text.secondary' }
-                : { bgcolor: `color-mix(in srgb, ${(t.vars ?? t).palette[tone].main} 16%, transparent)`, color: `${tone}.main` }),
-            })}
-          >
-            <Icon sx={{ fontSize: 16 }} aria-hidden />
-            <span>{figure.pct !== null ? `${sign > 0 ? '+' : ''}${figure.pct}%` : 'n/a'}</span>
-          </Box>
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-            since {change.since}
-          </Typography>
+          <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.25, mt: 0.5 }}>
+            <Box
+              sx={(t) => ({
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.25,
+                px: 1,
+                py: 0.25,
+                borderRadius: 999,
+                fontVariantNumeric: 'tabular-nums',
+                fontWeight: 650,
+                fontSize: 13,
+                ...(tone === 'text'
+                  ? { bgcolor: 'action.hover', color: 'text.secondary' }
+                  : { bgcolor: `color-mix(in srgb, ${(t.vars ?? t).palette[tone].main} 16%, transparent)`, color: `${tone}.main` }),
+              })}
+            >
+              <Icon sx={{ fontSize: 14 }} aria-hidden />
+              <span>{figure.pct === null ? 'n/a' : hidden ? MASK : `${sign > 0 ? '+' : ''}${figure.pct}%`}</span>
+            </Box>
+            <Typography variant="caption" color="text.secondary">
+              since {change.since}
+            </Typography>
+          </Stack>
         </>
       ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ pt: 0.25 }}>
           Not enough history yet
         </Typography>
       )}
-    </Paper>
+    </Box>
   )
 }
 
@@ -154,7 +162,23 @@ export default function Dashboard() {
   return (
     <AdminNav>
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                // Clearing the error brings the skeleton back while the new request runs.
+                setError(null)
+                setReload((n) => n + 1)
+              }}
+            >
+              Try again
+            </Button>
+          }
+        >
           {error}
         </Alert>
       )}
@@ -166,12 +190,16 @@ export default function Dashboard() {
       {/* While a new date loads, the previous render stays in place at reduced opacity. */}
       {data && latest && (
         <Stack spacing={3} sx={{ opacity: loading ? 0.6 : 1, transition: 'opacity 150ms' }} aria-busy={loading}>
-          {latest.status === 'partial' && (
-            <Alert severity="warning">
-              Today&rsquo;s snapshot is partial: some holdings could not be read and show their last known value (marked stale below).
+          {/* One notice instead of up to two stacked banners, so the hero stays near the top of a phone screen. */}
+          {(latest.status === 'partial' || latest.rateStale) && (
+            <Alert severity={latest.status === 'partial' ? 'warning' : 'info'}>
+              {latest.status === 'partial' && (
+                <>Today&rsquo;s snapshot is partial: some holdings could not be read and show their last known value (marked stale below).</>
+              )}
+              {latest.status === 'partial' && latest.rateStale && ' '}
+              {latest.rateStale && <>The USD/EUR rate could not be refreshed, so the last known rate was used.</>}
             </Alert>
           )}
-          {latest.rateStale && <Alert severity="info">The USD/EUR rate could not be refreshed, so the last known rate was used.</Alert>}
 
           <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
@@ -197,7 +225,7 @@ export default function Dashboard() {
                   </Tooltip>
                 </Stack>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  As of {latest.date} (UTC)
+                  {isLatest ? 'As of' : 'Latest snapshot:'} {latest.date} (UTC)
                 </Typography>
               </Box>
               <ToggleButtonGroup size="small" exclusive value={currency} onChange={(_, v: Currency | null) => v && setCurrency(v)} aria-label="Currency">
@@ -206,45 +234,57 @@ export default function Dashboard() {
               </ToggleButtonGroup>
             </Stack>
 
-            <Box sx={{ mt: 4 }}>
+            {/* What changed sits right under the total, in the same card: it is the reason to open the app. */}
+            <Box
+              role="group"
+              aria-label="Change in net worth"
+              sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: { xs: 2, sm: 4 }, mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider', maxWidth: { sm: 520 } }}
+            >
+              <ChangePill label="1 day" change={data.change.day} currency={currency} />
+              <ChangePill label="7 days" change={data.change.week} currency={currency} />
+            </Box>
+
+            <Box sx={{ mt: { xs: 3, sm: 4 } }}>
               <NetWorthChart series={data.series} currency={currency} selectedDate={shownDate} onSelectDate={(d) => setDate(d === latest.date ? null : d)} />
               {data.series.length >= 2 && (
                 <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
-                  Click a day on the chart to see its holdings.
+                  Tap or click a day on the chart to see its holdings.
+                  {data.series.some((s) => s.status === 'partial') && ' An amber ring marks a partial day, where some values were carried forward.'}
                 </Typography>
               )}
             </Box>
           </Paper>
 
+          {/* The hero always shows the latest snapshot. Once a past day is picked, say so where the page changes scope. */}
+          {!isLatest && shownDate && (
+            <Alert
+              severity="info"
+              role="status"
+              action={
+                <Button color="inherit" size="small" onClick={() => setDate(null)}>
+                  Back to latest
+                </Button>
+              }
+            >
+              Showing {shownDate}. The cards, allocation and holdings below are from that day. The total and the changes above are from the latest snapshot, {latest.date}.
+            </Alert>
+          )}
+
           {data.breakdown && <CategoryCards lines={data.breakdown.lines} currency={currency} />}
 
-          <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 8 }}>
-              <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, height: '100%' }}>
-                {data.breakdown && <Allocation lines={data.breakdown.lines} currency={currency} grouping={grouping} onGroupingChange={setGrouping} />}
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Stack spacing={3} sx={{ height: '100%' }}>
-                <ChangePill label="1 day" change={data.change.day} currency={currency} />
-                <ChangePill label="7 days" change={data.change.week} currency={currency} />
-              </Stack>
-            </Grid>
-          </Grid>
+          <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+            {data.breakdown && <Allocation lines={data.breakdown.lines} currency={currency} grouping={grouping} onGroupingChange={setGrouping} />}
+          </Paper>
 
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1, px: { xs: 0.5, sm: 0 } }}>
               <Typography variant="subtitle1" component="h2">
                 Holdings on {shownDate}
               </Typography>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                {!isLatest && (
-                  <Button size="small" onClick={() => setDate(null)}>
-                    Back to latest
-                  </Button>
-                )}
+              {/* On phones the toggle above the donut is the only one: both read the same state, and two rows of four buttons do not fit. */}
+              <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                 <GroupingToggle value={grouping} onChange={setGrouping} />
-              </Stack>
+              </Box>
             </Stack>
             {data.breakdown && <Breakdown lines={data.breakdown.lines} currency={currency} grouping={grouping} onCostChange={() => setReload((n) => n + 1)} />}
             <OrphanCosts costs={data.orphanCosts} onRemoved={() => setReload((n) => n + 1)} />
