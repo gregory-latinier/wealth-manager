@@ -87,7 +87,7 @@ The server refuses to start without a password (`APP_PASSWORD` or a valid hash) 
 ### Track an exchange
 
 1. Set `EXCHANGE_KEY_SECRET` in `.env` and restart the server. Run `pnpm db:migrate` once (creates the `ExchangeAccount` table).
-2. On the exchange, create an API key that can only **read**. On Kraken: Security > API, tick only **Query funds**, leave trading, deposit and withdrawal off. On OKX: Profile > API, create a key with the **Read** permission only, and keep the passphrase you choose, since the app asks for it.
+2. On the exchange, create an API key that can only **read**. On Kraken: Security > API, tick only **Query funds**, leave trading, deposit and withdrawal off. On OKX: Profile > API, create a key with the **Read** permission only, and keep the passphrase you choose, since the app asks for it. If your OKX account is in the EEA, also set `OKX_BASE_URL=https://eea.okx.com` and restart the server. If the key was created with an IP allowlist, add the server's IP to it (OKX answers 50110 otherwise).
 3. Open **Exchanges** in the app and choose **Connect exchange**. The key is checked with the exchange before it is saved, then stored encrypted (AES-256-GCM). It is never shown again and never sent back to the browser.
 
 Every spot balance on the account is tracked, including staked and earn balances (counted as the base asset, so `ETH2.S` is valued as ETH). Fiat is counted as cash. An asset with no USD price on the exchange is carried forward from its last value and marked stale, never valued at 0. If the exchange cannot be reached the whole account is carried forward the same way.
@@ -218,6 +218,7 @@ pnpm snapshot:run
 | `SOL_RPC_URL` | no | Same, for Solana. The public endpoint rate limits, so a busy host may want its own. |
 | `COINGECKO_API_KEY` | no | Raises the CoinGecko rate limit. |
 | `MT5_FEED_URL` | no | URL of your accounts-monitoring snapshot, used when none is saved on the MT5 page. |
+| `OKX_BASE_URL` | no | Host for OKX, default `https://www.okx.com`. An OKX key only works on the host of the region it was created in: set `https://eea.okx.com` for an EEA account (France included) or `https://us.okx.com` for a US one. A key on the wrong host is refused with `50101 APIKey does not match current environment`. |
 | `EXCHANGE_KEY_SECRET` | for exchanges | 32 characters or more (`openssl rand -hex 32`). Encrypts the exchange API keys stored in the database. **Keep it**: if it changes or is lost, saved keys can no longer be read and must be entered again. |
 | `PORT` | no | Server port, default `3001`. Passenger sets its own. |
 

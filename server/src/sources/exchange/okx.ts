@@ -16,17 +16,37 @@ const INDEX_PATH = '/api/v5/market/index-tickers?quoteCcy=USD'
 // the admin page tells the owner the key was refused for `rpc` and that the exchange was unreachable otherwise.
 const TRANSIENT_CODES = new Set(['50001', '50004', '50011', '50013', '50026'])
 
+/**
+ * `OKX_BASE_URL` replaces the default host. OKX ties a key to the region it was created in, and answers a key sent to the
+ * wrong host with 50101 "APIKey does not match current environment": an EEA account uses `https://eea.okx.com`, a US one
+ * `https://us.okx.com`. An unreadable value stops the start rather than sending signed requests somewhere unintended.
+ * Exported for tests.
+ */
+export function okxBaseUrlFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const raw = (env.OKX_BASE_URL ?? '').trim()
+  if (!raw) return undefined
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new Error(`OKX_BASE_URL is not a URL: ${raw}`)
+  }
+  if (url.protocol !== 'https:') throw new Error('OKX_BASE_URL must start with https://')
+  return url.origin
+}
+
 /** OKX signs `timestamp + METHOD + path(with query) + body` with HMAC-SHA256. The secret is used as typed, not base64-decoded. Exported for tests. */
 export function sign(timestamp: string, method: string, path: string, body: string, apiSecret: string): string {
   return crypto.createHmac('sha256', apiSecret).update(timestamp + method + path + body).digest('base64')
 }
 
-function parseBody<T>(body: unknown): T[] {
+/** `host` is named in a refusal: the same key is refused or accepted depending on the host, and the owner must see which one was called. */
+function parseBody<T>(body: unknown, host: string): T[] {
   const b = body as { code?: unknown; msg?: unknown; data?: unknown } | null
   if (!b || typeof b !== 'object' || typeof b.code !== 'string') throw new ProviderError(PROVIDER, 'malformed', 'expected a JSON object with a code')
   if (b.code !== '0') {
     // Only OKX's own code and message are shown, never the request.
-    const text = `${b.code}${typeof b.msg === 'string' && b.msg ? `: ${b.msg}` : ''}`.slice(0, 200)
+    const text = `${b.code}${typeof b.msg === 'string' && b.msg ? `: ${b.msg}` : ''}`.slice(0, 200) + ` (${host})`
     throw new ProviderError(PROVIDER, TRANSIENT_CODES.has(b.code) ? 'http' : 'rpc', text)
   }
   if (!Array.isArray(b.data)) throw new ProviderError(PROVIDER, 'malformed', 'no data in the answer')
@@ -55,8 +75,10 @@ export function createOkx(options: { fetch?: FetchLike; baseUrl?: string; timeou
   const baseUrl = (options.baseUrl ?? BASE_URL).replace(/\/+$/, '')
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
+  const host = new URL(baseUrl).host
+
   async function publicGet<T>(path: string): Promise<T[]> {
-    return parseBody<T>(await fetchJson(PROVIDER, doFetch, `${baseUrl}${path}`, { timeoutMs, readErrorBody: true }))
+    return parseBody<T>(await fetchJson(PROVIDER, doFetch, `${baseUrl}${path}`, { timeoutMs, readErrorBody: true }), host)
   }
 
   async function privateGet<T>(path: string, credentials: Credentials): Promise<T[]> {
@@ -72,7 +94,7 @@ export function createOkx(options: { fetch?: FetchLike; baseUrl?: string; timeou
       timeoutMs,
       readErrorBody: true,
     })
-    return parseBody<T>(body)
+    return parseBody<T>(body, host)
   }
 
   /** Index price in USD per symbol. A symbol OKX has no USD index for is simply absent. */

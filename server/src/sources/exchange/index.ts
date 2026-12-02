@@ -2,7 +2,7 @@ import { query } from '../../db/index'
 import type { CollectResult, HoldingFailure, HoldingLine, SourceType } from '../types'
 import { loadActiveAccounts } from './accounts'
 import { createKraken } from './kraken'
-import { createOkx } from './okx'
+import { createOkx, okxBaseUrlFromEnv } from './okx'
 import type { ExchangeAdapter, ExchangeId } from './types'
 
 export const EXCHANGE_SOURCE_ID = 'exchange'
@@ -74,7 +74,7 @@ export function createExchangeSource(adapters: ExchangeAdapters): SourceType {
 }
 
 export function createDefaultAdapters(): ExchangeAdapters {
-  return { kraken: createKraken(), okx: createOkx() }
+  return { kraken: createKraken(), okx: createOkx({ baseUrl: okxBaseUrlFromEnv() }) }
 }
 
 /** The exchange source wired to the real exchanges. */
