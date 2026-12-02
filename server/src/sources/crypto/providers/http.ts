@@ -9,7 +9,15 @@ export async function fetchJson(
   provider: string,
   doFetch: FetchLike,
   url: string,
-  init: { method?: string; headers?: Record<string, string>; body?: unknown; form?: string; timeoutMs?: number } = {}
+  init: {
+    method?: string
+    headers?: Record<string, string>
+    body?: unknown
+    form?: string
+    timeoutMs?: number
+    /** For APIs that explain a refusal in a JSON body sent with a 4xx status. A non-JSON error body is still an `http` error. */
+    readErrorBody?: boolean
+  } = {}
 ): Promise<unknown> {
   const signal = AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   let res: Response
@@ -33,7 +41,13 @@ export async function fetchJson(
     throw new ProviderError(provider, 'network', err instanceof Error ? err.message : String(err))
   }
 
-  if (!res.ok) throw new ProviderError(provider, 'http', `HTTP ${res.status}`)
+  if (!res.ok) {
+    const failure = new ProviderError(provider, 'http', `HTTP ${res.status}`)
+    if (!init.readErrorBody) throw failure
+    const body: unknown = await res.json().catch(() => null)
+    if (body === null || typeof body !== 'object') throw failure
+    return body
+  }
   try {
     return await res.json()
   } catch {

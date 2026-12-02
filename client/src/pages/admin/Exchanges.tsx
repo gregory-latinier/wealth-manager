@@ -350,7 +350,7 @@ export default function Exchanges() {
             No exchange connected
           </Typography>
           <Typography color="text.secondary" sx={{ maxWidth: 440, mx: 'auto', mb: 3 }}>
-            Connect Kraken with a read-only API key to include its balances in your net worth. The key can only see balances, it can not trade or withdraw.
+            Connect Kraken or OKX with a read-only API key to include its balances in your net worth. The key can only see balances, it can not trade or withdraw.
           </Typography>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)} disabled={!data.ready}>
             Connect exchange
