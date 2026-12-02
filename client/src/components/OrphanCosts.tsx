@@ -14,6 +14,8 @@ export default function OrphanCosts({ costs, onRemoved }: { costs: OrphanCost[];
   const { money } = useMoney()
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The cost waiting for a second click. Removing it cannot be undone from here, so one stray tap must not do it.
+  const [confirming, setConfirming] = useState<string | null>(null)
 
   if (costs.length === 0) return null
 
@@ -23,6 +25,7 @@ export default function OrphanCosts({ costs, onRemoved }: { costs: OrphanCost[];
     setError(null)
     try {
       await costApi.clear(c.sourceType, c.sourceRef)
+      setConfirming(null)
       onRemoved()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not remove this cost. Try again.')
@@ -57,9 +60,20 @@ export default function OrphanCosts({ costs, onRemoved }: { costs: OrphanCost[];
               <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 {money(c.cost, c.currency)}
               </Typography>
-              <Button size="small" color="error" disabled={busy !== null} onClick={() => void remove(c)} sx={{ ml: 'auto' }}>
-                Remove
-              </Button>
+              {confirming === key ? (
+                <Stack direction="row" spacing={0.5} sx={{ ml: 'auto' }}>
+                  <Button size="small" disabled={busy !== null} onClick={() => setConfirming(null)}>
+                    Keep
+                  </Button>
+                  <Button size="small" color="error" disabled={busy !== null} onClick={() => void remove(c)}>
+                    Remove {c.symbol ?? 'this'} cost
+                  </Button>
+                </Stack>
+              ) : (
+                <Button size="small" color="error" disabled={busy !== null} onClick={() => setConfirming(key)} sx={{ ml: 'auto' }}>
+                  Remove
+                </Button>
+              )}
             </Box>
           )
         })}

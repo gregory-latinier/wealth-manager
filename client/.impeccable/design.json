@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "title": "Design System: Wealth Manager",
+  "extensions": {
+    "colorMeta": {
+      "violet": { "role": "primary", "displayName": "Night Violet", "canonical": "oklch(61% 0.219 292)", "tonalRamp": ["#0e0128", "#2d0068", "#4e00a5", "#6c35cf", "#8b5df7", "#ab89ff", "#ccbaff", "#efeaff"] },
+      "violet-light": { "role": "primary", "displayName": "Lilac Glow", "canonical": "oklch(71% 0.159 293)", "tonalRamp": ["#0d0520", "#2a1256", "#49278a", "#6849b1", "#896bd7", "#aa93f4", "#cbbeff", "#efebff"] },
+      "violet-deep": { "role": "primary", "displayName": "Electric Violet", "canonical": "oklch(58% 0.247 288)", "tonalRamp": ["#0d002d", "#2b0073", "#4a00b6", "#662be1", "#8457ff", "#a386ff", "#c5baff", "#eceaff"] },
+      "mint": { "role": "secondary", "displayName": "Gain Mint", "canonical": "oklch(79% 0.147 162)", "tonalRamp": ["#001105", "#003314", "#005729", "#007947", "#009c68", "#48be8d", "#97dbb9", "#e0f4e9"] },
+      "coral": { "role": "secondary", "displayName": "Owed Coral", "canonical": "oklch(74% 0.161 14)", "tonalRamp": ["#1e0104", "#4f0012", "#800026", "#a92b43", "#d05163", "#f07d89", "#ffb1b6", "#ffe7e8"] },
+      "amber": { "role": "secondary", "displayName": "Caution Amber", "canonical": "oklch(80% 0.139 74)", "tonalRamp": ["#170700", "#3f1900", "#693100", "#8e5100", "#b27300", "#d19943", "#e8c28f", "#f9eddc"] },
+      "sky": { "role": "secondary", "displayName": "Info Sky", "canonical": "oklch(77% 0.115 263)", "tonalRamp": ["#040a1c", "#0f224d", "#223e7d", "#3e5ea2", "#5e80c7", "#84a4e5", "#b3caf5", "#e7effd"] },
+      "ink": { "role": "neutral", "displayName": "Ink Violet", "canonical": "oklch(14% 0.032 299)", "tonalRamp": ["#0c0a0f", "#27232f", "#443e50", "#645d71", "#857e93", "#a7a1b4", "#cbc7d4", "#efeef2"] },
+      "surface": { "role": "neutral", "displayName": "Glass Surface", "canonical": "oklch(19% 0.038 297)", "tonalRamp": ["#0c0a10", "#262231", "#443e54", "#635d75", "#847e97", "#a7a1b8", "#cac6d6", "#efedf3"] },
+      "text": { "role": "neutral", "displayName": "Moonlit White", "canonical": "oklch(96% 0.015 302)", "tonalRamp": ["#0c0b0d", "#26242a", "#434049", "#635f69", "#84808a", "#a6a3ac", "#cac8ce", "#efeef0"] },
+      "text-muted": { "role": "neutral", "displayName": "Dusk Gray", "canonical": "oklch(72% 0.041 298)", "tonalRamp": ["#0c0a11", "#272232", "#453d55", "#645c76", "#857d98", "#a8a1b9", "#cbc6d7", "#efedf3"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The net-worth total only. 40px on phones, 56px from sm." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles." },
+      "title": { "displayName": "Title", "purpose": "Section and card titles." },
+      "body": { "displayName": "Body", "purpose": "Running text and table cells." },
+      "label": { "displayName": "Label", "purpose": "Uppercase card overlines and table headers." }
+    },
+    "shadows": [
+      { "name": "hover-lift", "value": "0 10px 28px -14px var(--category-color)", "purpose": "A category card's response to hover, with a 3px lift. Disabled under reduced motion." },
+      { "name": "floating-bar", "value": "0 12px 32px rgba(0, 0, 0, 0.5)", "purpose": "The phone tab bar floating over content." },
+      { "name": "pill-highlight", "value": "inset 0 1px 0 rgba(255, 255, 255, 0.28)", "purpose": "Top inner highlight on gradient pills." }
+    ],
+    "motion": [
+      { "name": "ease-out-soft", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Card entrance (520ms, 90ms stagger) and bar fill (900ms)." },
+      { "name": "ease-hover", "value": "180ms ease", "purpose": "Card hover transform, border and shadow." },
+      { "name": "count-up", "value": "900ms", "purpose": "Totals ease towards their target and continue from the current value on change. Reduced motion shows the final value." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "600px" },
+      { "name": "md", "value": "900px" },
+      { "name": "lg", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one gradient pill for the primary action in a context.",
+      "html": "<button class=\"ds-btn-primary\">Add address</button>",
+      "css": ".ds-btn-primary { font-family: 'Inter Variable', system-ui, sans-serif; font-weight: 600; font-size: 14px; color: #fff; padding: 8px 20px; border: 0; border-radius: 999px; cursor: pointer; background-image: linear-gradient(180deg, #9164ff, #7a4af0); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); transition: background-image 180ms ease; } .ds-btn-primary:hover { background-image: linear-gradient(180deg, #a074ff, #7c4dff); } .ds-btn-primary:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; } .ds-btn-primary:disabled { background-image: none; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.4); cursor: default; }"
+    },
+    {
+      "name": "Toggle Group",
+      "kind": "chip",
+      "refersTo": "nav-pill-current",
+      "description": "Currency and grouping switch: a pale pill track with the selected segment as the gradient pill.",
+      "html": "<div class=\"ds-toggle\"><button class=\"ds-toggle-item ds-selected\">USD</button><button class=\"ds-toggle-item\">EUR</button></div>",
+      "css": ".ds-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.05); } .ds-toggle-item { font-family: 'Inter Variable', system-ui, sans-serif; font-weight: 600; font-size: 14px; padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: #a9a1bd; cursor: pointer; } .ds-toggle-item:hover { color: #fff; } .ds-toggle-item:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; } .ds-toggle-item.ds-selected { color: #fff; background-image: linear-gradient(180deg, #9164ff, #7a4af0); }"
+    },
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The standard container: translucent glass, hairline border, violet glow along the top edge.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Holdings</div><div class=\"ds-card-body\">Content sits on the glass.</div></div>",
+      "css": ".ds-card { font-family: 'Inter Variable', system-ui, sans-serif; padding: 20px; border-radius: 24px; color: #f4f0fb; border: 1px solid rgba(255,255,255,0.09); background-color: rgba(21,15,34,0.72); background-image: linear-gradient(180deg, rgba(139,92,246,0.16) 0%, rgba(255,255,255,0.025) 48%); backdrop-filter: blur(14px); } .ds-card-title { font-weight: 650; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 8px; } .ds-card-body { color: #a9a1bd; font-size: 14px; }"
+    },
+    {
+      "name": "Category Card",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signature card: category-colored edge, overline, large tabular figure, count and share, and a filling bar.",
+      "html": "<div class=\"ds-cat\"><span class=\"ds-cat-edge\"></span><div class=\"ds-cat-label\">CRYPTO</div><div class=\"ds-cat-value\">$48,210</div><div class=\"ds-cat-meta\">12 holdings · 62.4%</div><div class=\"ds-cat-track\"><div class=\"ds-cat-fill\"></div></div></div>",
+      "css": ".ds-cat { --c: #a78bfa; position: relative; overflow: hidden; padding: 20px; border-radius: 24px; font-family: 'Inter Variable', system-ui, sans-serif; color: #f4f0fb; border: 1px solid rgba(255,255,255,0.09); background-color: rgba(21,15,34,0.72); background-image: linear-gradient(180deg, rgba(139,92,246,0.16) 0%, rgba(255,255,255,0.025) 48%); transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; } .ds-cat:hover { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 10px 28px -14px var(--c); } .ds-cat-edge { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--c); } .ds-cat-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #a9a1bd; } .ds-cat-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-cat-meta { font-size: 12px; color: #a9a1bd; margin-bottom: 10px; } .ds-cat-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; } .ds-cat-fill { height: 100%; width: 62%; border-radius: 3px; background: var(--c); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Outlined field with a 14px radius on a faint white fill.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Label</span><input class=\"ds-input\" placeholder=\"0x...\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: 'Inter Variable', system-ui, sans-serif; } .ds-field-label { font-size: 12px; color: #a9a1bd; } .ds-input { font: inherit; font-size: 16px; color: #f4f0fb; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.23); outline: none; } .ds-input::placeholder { color: #6b6485; } .ds-input:hover { border-color: rgba(255,255,255,0.4); } .ds-input:focus-visible { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf6; }"
+    },
+    {
+      "name": "Navigation Pills",
+      "kind": "nav",
+      "refersTo": "nav-pill",
+      "description": "Row of pills; the current page is the gradient pill. Floats at the bottom on phones.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-current\" href=\"#\">Dashboard</a><a class=\"ds-nav-item\" href=\"#\">Crypto</a><a class=\"ds-nav-item\" href=\"#\">Exchanges</a></nav>",
+      "css": ".ds-nav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(21,15,34,0.85); border: 1px solid rgba(255,255,255,0.07); backdrop-filter: blur(18px); box-shadow: 0 12px 32px rgba(0,0,0,0.5); font-family: 'Inter Variable', system-ui, sans-serif; } .ds-nav-item { font-weight: 600; font-size: 14px; padding: 6px 16px; border-radius: 999px; color: #a9a1bd; text-decoration: none; } .ds-nav-item:hover { color: #fff; background: rgba(255,255,255,0.07); } .ds-nav-item:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; } .ds-nav-item.ds-current { color: #fff; background-image: linear-gradient(180deg, #9164ff, #7a4af0); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }"
+    },
+    {
+      "name": "Total Figure",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "The net-worth total: the largest, tightest, tabular figure on the page, with the change beneath it in mint or coral.",
+      "html": "<div class=\"ds-total\"><div class=\"ds-total-label\">NET WORTH</div><p class=\"ds-total-value\">$128,430</p><div class=\"ds-total-delta\">+$1,240 (0.97%) today</div></div>",
+      "css": ".ds-total { font-family: 'Inter Variable', system-ui, sans-serif; color: #f4f0fb; } .ds-total-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #a9a1bd; } .ds-total-value { margin: 0; font-size: 56px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; } .ds-total-delta { font-size: 14px; font-weight: 600; color: #4cd9a0; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Ledger",
+    "overview": "A private ledger read after dark. The screen is a deep violet field fading to near-black, and everything sits on it as translucent glass. The figures are the subject: the net-worth total is the largest thing on the page, set tight and tabular, and the violet light in the system exists to lead the eye to it and to whatever is current. Chrome recedes. Nothing animates for its own sake, and every motion has a reduced-motion fallback to the final state.\n\nThe mood is calm, soft and confident, not austere. Shapes are generously rounded (pill buttons, 24px cards, 14px fields), borders are hairlines, and color is rationed: violet for identity and the current action, four signal hues (mint, coral, amber, sky) for meaning. It is a dashboard read in a quick glance on a phone, so density is moderate on the dashboard and higher in the admin tables, and a hide-amounts mode masks every figure with ••••.\n\nDark is the only theme. The look depends on the gradient behind the glass, so there is no light scheme.",
+    "keyCharacteristics": [
+      "Violet-to-black backdrop, fixed behind scrolling content.",
+      "Translucent glass cards with a hairline border and a violet glow along the top edge.",
+      "One gradient pill marks the current or primary action; everything else is quiet.",
+      "Large, tight-tracked, tabular figures; the total counts up on load.",
+      "Four signal colors carry meaning (gain, owed, caution, info), never decoration.",
+      "Soft rounded geometry throughout."
+    ],
+    "rules": [
+      { "name": "The Meaning-Only Color Rule", "body": "Mint, coral, amber and sky carry meaning (gain, owed, caution, info, and the fixed category and status keys). They are never used to decorate. Violet is the only decorative hue.", "section": "colors" },
+      { "name": "The One Pill Rule", "body": "The gradient pill marks exactly one thing per context: the primary action in a form, or the current page in the nav. If two pills compete, one is wrong.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "Every monetary or percentage value uses font-variant-numeric: tabular-nums. Columns align and counting animations never shift layout.", "section": "typography" },
+      { "name": "The Real Figure Rule", "body": "A counting number is aria-hidden; a visually hidden copy carries the real value for screen readers. Never announce intermediate digits.", "section": "typography" },
+      { "name": "The Glance First Rule", "body": "The total and its change are readable without scrolling on a phone. Anything that needs analysis lives one scroll or one tap deeper.", "section": "layout" },
+      { "name": "The Flat-Until-Touched Rule", "body": "Surfaces carry no drop shadow at rest. A shadow means the element is responding to the user or floating above content.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the violet-to-black backdrop fixed behind scrolling content, and put every panel on translucent glass.",
+      "Do use the gradient pill for exactly one thing per context: the primary action or the current page.",
+      "Do set every figure in tabular numerals, and show negative values in Owed Coral.",
+      "Do give a counting number an aria-hidden visual copy and a screen-reader copy with the real value.",
+      "Do honor prefers-reduced-motion by rendering the final state with no entrance, count-up or hover lift.",
+      "Do route every monetary value through the hide-amounts mask so a glance in public never leaks a figure.",
+      "Do mark stale values visibly instead of showing them as fresh."
+    ],
+    "donts": [
+      "Don't add a light theme; the look depends on the gradient behind the glass.",
+      "Don't use mint, coral, amber or sky as decoration; they carry meaning only.",
+      "Don't put a drop shadow on a surface at rest.",
+      "Don't introduce a second typeface or a monospace face for figures.",
+      "Don't show a zero where a value is missing or unpriced; show the absence.",
+      "Don't announce intermediate digits of a counting figure to assistive tech."
+    ]
+  }
+}

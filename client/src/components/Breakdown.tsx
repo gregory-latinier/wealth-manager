@@ -72,6 +72,7 @@ function groupLines(lines: BreakdownLine[], currency: Currency, grouping: Groupi
 
 /** A negative share (a debt) is drawn as a red bar of the same length, so it never gets a negative width. */
 function ShareBar({ share }: { share: number }) {
+  const { pct } = useMoney()
   const owed = share < 0
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -87,7 +88,7 @@ function ShareBar({ share }: { share: number }) {
         />
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ minWidth: 44, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-        {share.toFixed(1)}%
+        {pct(share)}
       </Typography>
     </Box>
   )
@@ -95,18 +96,18 @@ function ShareBar({ share }: { share: number }) {
 
 /** A gain or loss in USD with its percentage, green or red. Shown on a line and on a group, so they read the same. */
 function PnlFigure({ pnl, pnlPct, currency }: { pnl: number; pnlPct: number | null; currency: Currency }) {
-  const { money } = useMoney()
+  const { money, pct, hidden } = useMoney()
   const color = pnl < 0 ? 'error.main' : pnl > 0 ? 'success.main' : undefined
   return (
     <Box sx={{ textAlign: 'right' }}>
       <Typography variant="body2" sx={{ color }}>
-        {pnl > 0 ? '+' : ''}
+        {pnl > 0 && !hidden ? '+' : ''}
         {money(String(pnl), currency)}
       </Typography>
       {pnlPct !== null && (
         <Typography variant="caption" sx={{ color }}>
-          {pnlPct > 0 ? '+' : ''}
-          {pnlPct.toFixed(2)}%
+          {pnlPct > 0 && !hidden ? '+' : ''}
+          {pct(pnlPct, 2)}
         </Typography>
       )}
     </Box>
@@ -114,45 +115,58 @@ function PnlFigure({ pnl, pnlPct, currency }: { pnl: number; pnlPct: number | nu
 }
 
 /** Gain or loss of a position against its entered cost, with an edit button. Without a cost, the button invites to enter one. */
-function PnlCell({ line, currency, onEdit }: { line: BreakdownLine; currency: Currency; onEdit: (line: BreakdownLine) => void }) {
+function PnlEditor({ line, currency, onEdit }: { line: BreakdownLine; currency: Currency; onEdit: (line: BreakdownLine) => void }) {
   const pnl = currency === 'USD' ? line.pnlUsd : line.pnlEur
+  return pnl === null ? (
+    <Tooltip title="Enter what you paid to see the gain or loss">
+      <IconButton size="small" onClick={() => onEdit(line)} aria-label={`Set the cost of ${line.symbol}`}>
+        <EditIcon fontSize="inherit" />
+      </IconButton>
+    </Tooltip>
+  ) : (
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+      <PnlFigure pnl={Number(pnl)} pnlPct={line.pnlPct === null ? null : Number(line.pnlPct)} currency={currency} />
+      <IconButton size="small" onClick={() => onEdit(line)} aria-label={`Change the cost of ${line.symbol}`}>
+        <EditIcon fontSize="inherit" />
+      </IconButton>
+    </Box>
+  )
+}
+
+// On a phone the P/L column is dropped and its content sits under the value instead, so the first column keeps its room.
+const PHONE_ONLY = { display: { xs: 'block', sm: 'none' }, whiteSpace: 'nowrap' } as const
+const FROM_SM = { display: { xs: 'none', sm: 'table-cell' } } as const
+
+function PnlCell({ line, currency, onEdit }: { line: BreakdownLine; currency: Currency; onEdit: (line: BreakdownLine) => void }) {
   return (
-    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-      {pnl === null ? (
-        <Tooltip title="Enter what you paid to see the gain or loss">
-          <IconButton size="small" onClick={() => onEdit(line)} aria-label={`Set the cost of ${line.symbol}`}>
-            <EditIcon fontSize="inherit" />
-          </IconButton>
-        </Tooltip>
-      ) : (
-        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-          <PnlFigure pnl={Number(pnl)} pnlPct={line.pnlPct === null ? null : Number(line.pnlPct)} currency={currency} />
-          <IconButton size="small" onClick={() => onEdit(line)} aria-label={`Change the cost of ${line.symbol}`}>
-            <EditIcon fontSize="inherit" />
-          </IconButton>
-        </Box>
-      )}
+    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', ...FROM_SM }}>
+      <PnlEditor line={line} currency={currency} onEdit={onEdit} />
     </TableCell>
   )
 }
 
 /** Total gain of a set of lines. Only lines with a cost are counted, and it says how many, so a partial total is never read as a whole one. */
-function PnlTotalCell({ lines, currency }: { lines: BreakdownLine[]; currency: Currency }) {
+function PnlTotalContent({ lines, currency }: { lines: BreakdownLine[]; currency: Currency }) {
   const total = pnlTotal(lines, currency)
+  if (!total) return null
   return (
-    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-      {total && (
-        <Tooltip title={total.counted === total.total ? 'Every holding here has a cost.' : `Only ${total.counted} of these ${total.total} holdings have a cost entered.`}>
-          <Box sx={{ display: 'inline-block' }}>
-            <PnlFigure pnl={total.pnl} pnlPct={total.pnlPct} currency={currency} />
-            {total.counted !== total.total && (
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 400 }}>
-                {total.counted}/{total.total} with cost
-              </Typography>
-            )}
-          </Box>
-        </Tooltip>
-      )}
+    <Tooltip title={total.counted === total.total ? 'Every holding here has a cost.' : `Only ${total.counted} of these ${total.total} holdings have a cost entered.`}>
+      <Box sx={{ display: 'inline-block' }}>
+        <PnlFigure pnl={total.pnl} pnlPct={total.pnlPct} currency={currency} />
+        {total.counted !== total.total && (
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 400 }}>
+            {total.counted}/{total.total} with cost
+          </Typography>
+        )}
+      </Box>
+    </Tooltip>
+  )
+}
+
+function PnlTotalCell({ lines, currency }: { lines: BreakdownLine[]; currency: Currency }) {
+  return (
+    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', ...FROM_SM }}>
+      <PnlTotalContent lines={lines} currency={currency} />
     </TableCell>
   )
 }
@@ -199,7 +213,7 @@ function LineRow({
   grouping: Grouping
   onEdit: (line: BreakdownLine) => void
 }) {
-  const { money } = useMoney()
+  const { money, quantity } = useMoney()
   const amountValue = currency === 'USD' ? line.valueUsd : line.valueEur
   const share = total > 0 ? (Number(amountValue) / total) * 100 : 0
   const byLocation = nested && grouping === 'asset'
@@ -233,14 +247,18 @@ function LineRow({
         {line.stale && staleChip(line.staleSince)}
       </TableCell>
       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', display: { xs: 'none', sm: 'table-cell' } }}>
-        {trimAmount(line.amount)}
+        {quantity(trimAmount(line.amount))}
       </TableCell>
       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
         {money(amountValue, currency)}
         {/* The Amount column is hidden on phones, so the amount moves under the value. */}
         <Typography variant="caption" color="text.secondary" component="div" sx={{ display: { xs: 'block', sm: 'none' } }}>
-          {trimAmount(line.amount)} {line.symbol}
+          {quantity(`${trimAmount(line.amount)} ${line.symbol}`)}
         </Typography>
+        {/* The P/L column is hidden on phones, so the gain or loss moves under the value as well. */}
+        <Box sx={PHONE_ONLY}>
+          <PnlEditor line={line} currency={currency} onEdit={onEdit} />
+        </Box>
       </TableCell>
       <PnlCell line={line} currency={currency} onEdit={onEdit} />
       <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
@@ -253,7 +271,7 @@ function LineRow({
 // Every value here is real text in a table, so the breakdown is also the table view of the data.
 // Symbols and refs come from stored provider data and are rendered as text, never as HTML.
 export default function Breakdown({ lines, currency, grouping, onCostChange }: { lines: BreakdownLine[]; currency: Currency; grouping: Grouping; onCostChange: () => void }) {
-  const { money } = useMoney()
+  const { money, quantity } = useMoney()
   const [editing, setEditing] = useState<BreakdownLine | null>(null)
   // Which groups are open, per grouping. By category and by type open everything (there are few groups), by asset starts closed.
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -290,28 +308,31 @@ export default function Breakdown({ lines, currency, grouping, onCostChange }: {
             <TableCell>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 {{ asset: 'Asset', category: 'Category', type: 'Type', status: 'Status' }[grouping]}
-                {/* The spans keep the tooltips working while a button is disabled. */}
-                <Tooltip title="Expand all">
-                  <span>
-                    <IconButton size="small" onClick={() => setAll(true)} disabled={allOpen} aria-label="Expand all groups">
-                      <ExpandAllIcon fontSize="small" />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-                <Tooltip title="Collapse all">
-                  <span>
-                    <IconButton size="small" onClick={() => setAll(false)} disabled={!anyOpen} aria-label="Collapse all groups">
-                      <CollapseAllIcon fontSize="small" />
-                    </IconButton>
-                  </span>
-                </Tooltip>
+                {/* Phones keep the chevron on each group and drop these two small buttons: they crowd the header and are hard to hit. */}
+                <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5 }}>
+                  {/* The spans keep the tooltips working while a button is disabled. */}
+                  <Tooltip title="Expand all">
+                    <span>
+                      <IconButton size="small" onClick={() => setAll(true)} disabled={allOpen} aria-label="Expand all groups">
+                        <ExpandAllIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                  <Tooltip title="Collapse all">
+                    <span>
+                      <IconButton size="small" onClick={() => setAll(false)} disabled={!anyOpen} aria-label="Collapse all groups">
+                        <CollapseAllIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </Box>
               </Box>
             </TableCell>
             <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
               Amount
             </TableCell>
             <TableCell align="right">Value</TableCell>
-            <TableCell align="right">
+            <TableCell align="right" sx={FROM_SM}>
               <Tooltip title="Value minus what you paid, in the currency shown. Use the pencil on a row to enter the cost.">
                 <span>P/L</span>
               </Tooltip>
@@ -339,7 +360,15 @@ export default function Breakdown({ lines, currency, grouping, onCostChange }: {
                         onClick={() => toggle(g)}
                         aria-expanded={open}
                         aria-label={`${open ? 'Hide' : 'Show'} the ${g.lines.length} holdings of ${g.label}`}
-                        sx={{ width: CHEVRON, height: CHEVRON, p: 0, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 150ms' }}
+                        sx={{
+                          width: CHEVRON,
+                          height: CHEVRON,
+                          p: 0,
+                          transform: open ? 'rotate(90deg)' : 'none',
+                          transition: 'transform 150ms',
+                          // On touch the button looks the same but answers within 44px, so the layout and the indent maths above do not move.
+                          '@media (pointer: coarse)': { '&::after': { content: '""', position: 'absolute', inset: -8 } },
+                        }}
                       >
                         <ChevronIcon fontSize="small" />
                       </IconButton>
@@ -348,7 +377,7 @@ export default function Breakdown({ lines, currency, grouping, onCostChange }: {
                           {g.label}
                           {staleCount > 0 && (
                             <Tooltip title={`${staleCount} of these could not be read last time, so their previous value was kept.`}>
-                              <WarningIcon fontSize="small" color="warning" sx={{ ml: 1, verticalAlign: 'text-bottom' }} aria-label="Contains stale values" />
+                              <WarningIcon fontSize="small" color="warning" sx={{ ml: 1, verticalAlign: 'text-bottom' }} titleAccess={`Contains ${staleCount} stale ${staleCount === 1 ? 'value' : 'values'}`} />
                             </Tooltip>
                           )}
                         </Typography>
@@ -359,10 +388,13 @@ export default function Breakdown({ lines, currency, grouping, onCostChange }: {
                     </Box>
                   </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', display: { xs: 'none', sm: 'table-cell' } }}>
-                    {amount !== null ? amount.toLocaleString('en', { maximumFractionDigits: 8 }) : ''}
+                    {amount !== null ? quantity(amount.toLocaleString('en', { maximumFractionDigits: 8 })) : ''}
                   </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {money(String(g.value), currency)}
+                    <Box sx={PHONE_ONLY}>
+                      <PnlTotalContent lines={g.lines} currency={currency} />
+                    </Box>
                   </TableCell>
                   <PnlTotalCell lines={g.lines} currency={currency} />
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
